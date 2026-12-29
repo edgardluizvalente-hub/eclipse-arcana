@@ -9113,7 +9113,7 @@ ligaNuvem = async function () {
   try { adota(sessao.uid); await baixa(); certo = true; Salvo.nuvem = true; Salvo.falhas = 0; Salvo.tent = 0; await sobe(); } catch (_) {}
   Salvo.lendo = false;
   if (certo) { Salvo.leu = true; Salvo.busca = false; } else { if (Salvo.tent > 2) Salvo.busca = false; if (sessao) depoisN(); }
-  if (Jogo.estado === 'titulo') atualizaTitulo(); else avisaBusca();
+  if (Jogo.estado === 'titulo' && !document.getElementById('titulo').hidden) atualizaTitulo(); else avisaBusca();
 };
 
 /* jogos de uma conta não passam para outra no mesmo aparelho */
@@ -9207,7 +9207,7 @@ janela.addEventListener('submit', e => { e.preventDefault(); acao(e.target.query
 botao.addEventListener('click', e => { e.stopPropagation(); tela_(sessao ? 'conta' : 'inicio'); });
 
 rotulo();
-if (sessao) ligaNuvem(); else if (!le('ea2_sem_conta')) tela_('inicio');
+if (sessao) { if (!$c('titulo').hidden) ligaNuvem(); } else if (!le('ea2_sem_conta')) tela_('inicio');
 })();
 </script>
 <!-- EA-LOGIN fim -->
