@@ -9037,5 +9037,179 @@ const Vivo = { calmo: matchMedia('(prefers-reduced-motion: reduce)'), t: 0,
   const r0 = UI.renova; UI.renova = function () { const a = this.aberta && !abrindo ? Vivo.retrato() : null; r0.call(this); if (a && this.aberta) Vivo.compara(a); }; }
 
 </script>
+<!-- EA-LOGIN inicio -->
+<style>
+#bConta{max-width:min(46vw,320px);z-index:2}#bConta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#contaJ{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:10px;background:#140c2dc7;text-align:left}
+#contaJ[hidden]{display:none}
+#contaJ .cj{box-sizing:border-box;width:min(620px,100%);max-height:100%;overflow:auto;padding:14px 24px 16px;background:#1f1945;border:2px solid #e2b04a;border-radius:6px 26px;box-shadow:0 14px 34px #0009;color:#f6efdc}
+#contaJ h2{margin:2px 0 4px;font-size:28px;line-height:1.15;color:#ffe9b8}
+#contaJ p{margin:0 0 6px;font-size:15px;line-height:1.35;color:#b9b0dc}#contaJ p b{color:#fff}
+#contaJ .et{font-size:14px;font-weight:800;color:#ffd978;margin:0}
+#contaJ label{display:block;margin:6px 0 4px;font-size:17px;font-weight:800}
+#contaJ .campo{display:flex;gap:8px}
+#contaJ input{flex:1;min-width:0;width:100%;box-sizing:border-box;min-height:44px;margin:0;padding:0 14px;font:inherit;font-size:17px;text-align:left;color:#fff;background:#171033;border:2px solid #7a68d0;border-radius:10px;user-select:text;-webkit-user-select:text}
+#contaJ input:focus{outline:3px solid #ffd978;outline-offset:1px}
+#contaJ .erro{margin:6px 0 0;font-size:17px;font-weight:800;color:#ffb4ae}#contaJ .erro:empty{display:none}
+#titulo #contaJ .acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+#titulo #contaJ .bt{position:static;margin:0;min-width:0;width:auto;min-height:46px;padding:6px 22px;font-size:17px;animation:none}
+#titulo #contaJ .acoes.larga{display:grid;grid-template-columns:1fr 1fr}#titulo #contaJ .acoes.larga .todo{grid-column:1/-1}
+#titulo #contaJ .acoes:not(.larga) .bt:first-child{min-width:170px}
+#contaJ .link{margin-top:12px;padding:4px 0;background:none;border:0;color:#d5c6ff;font:inherit;font-weight:800;text-decoration:underline}
+#contaJ button:disabled{opacity:.6}
+</style>
+<script>
+/* ECLIPSE ARCANA — conta no Supabase: os jogos salvos acompanham o jogador */
+'use strict';
+(() => {
+const URL_ = 'https://rfbmkgtetilzvxppswic.supabase.co', CHAVE_P = 'sb_publishable_vGrHGAA3JCX6SiSgq1mMSg_Jz7kxglK';
+const le = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const poe = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
+let sessao = null; try { sessao = JSON.parse(le('ea_conta')); } catch (_) {}
+const guarda = s => { sessao = s; poe('ea_conta', s ? JSON.stringify(s) : null); rotulo(); };
+const daResposta = j => ({ token: j.access_token, renova: j.refresh_token, ate: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email });
+
+async function pede(caminho, { corpo, token, metodo, extra, vivo } = {}) {
+  const corta = new AbortController(), rel = setTimeout(() => corta.abort(), 25000);
+  try {
+    const r = await fetch(URL_ + caminho, { method: metodo || (corpo ? 'POST' : 'GET'), body: corpo, signal: corta.signal, keepalive: !!vivo,
+      headers: { apikey: CHAVE_P, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...extra } });
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (_) {}
+    if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description)) || 'erro'); e.status = r.status; e.codigo = j && (j.error_code || j.code); throw e; }
+    return j;
+  } finally { clearTimeout(rel); }
+}
+let renovando = null;
+async function token() {
+  if (!sessao) throw new Error('sem conta');
+  if (Date.now() < sessao.ate - 60000) return sessao.token;
+  renovando ||= pede('/auth/v1/token?grant_type=refresh_token', { corpo: JSON.stringify({ refresh_token: sessao.renova }) })
+    .then(j => guarda(daResposta(j)))
+    .catch(e => { if (e.status === 400 || e.status === 401 || e.status === 403) { guarda(null); Salvo.nuvem = false; } throw e; })
+    .finally(() => { renovando = null; });
+  await renovando; return sessao.token;
+}
+
+/* ---------- jogos salvos ---------- */
+const linha = (id, t) => ({ id, json: t || '', quando: t ? JSON.parse(t).quando || Date.now() : Salvo.fora[id] || Date.now(), apagada: !t });
+async function grava(linhas) {
+  const corpo = JSON.stringify(linhas);
+  await pede('/rest/v1/eclipse_saves?on_conflict=user_id,id', { corpo, token: await token(), vivo: corpo.length < 60000, extra: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+}
+async function baixa() {
+  const uid = sessao.uid, L = await pede('/rest/v1/eclipse_saves?select=id,json,quando,apagada', { token: await token() });
+  if (!sessao || sessao.uid !== uid) throw new Error('conta trocada');
+  juntaNuvem({ docs: L.map(d => ({ data: () => d })) }, false);
+}
+async function sobe() {
+  const ids = Object.keys(Salvo.pend); if (!ids.length) return;
+  const v = ids.map(id => Salvo.pend[id]); await grava(ids.map((id, i) => linha(id, v[i])));
+  ids.forEach((id, i) => { if (Salvo.pend[id] === v[i]) delete Salvo.pend[id]; });
+}
+Salvo.doc = n => ({ set: d => grava([{ id: d.id, json: d.json, quando: d.quando, apagada: !!d.apagada }]) });
+ligaNuvem = async function () {
+  if (!sessao || Salvo.lendo) return; Salvo.lendo = true; if (!Salvo.leu) { Salvo.busca = true; avisaBusca(); }
+  let certo = false;
+  try { adota(sessao.uid); await baixa(); certo = true; Salvo.nuvem = true; Salvo.falhas = 0; Salvo.tent = 0; await sobe(); } catch (_) {}
+  Salvo.lendo = false;
+  if (certo) { Salvo.leu = true; Salvo.busca = false; } else { if (Salvo.tent > 2) Salvo.busca = false; if (sessao) depoisN(); }
+  if (Jogo.estado === 'titulo') atualizaTitulo(); else avisaBusca();
+};
+
+/* jogos de uma conta não passam para outra no mesmo aparelho */
+function limpaLocal() {
+  for (const id of Object.keys(Salvo.hist)) { poe(PRE + id, null); delete Salvo.hist[id]; }
+  Salvo.pend = {}; Salvo.fora = {}; poe(CHAVE + '-fora', null); poe(CHAVE, null);
+}
+function adota(uid) {
+  const dono = le('ea_dono'); if (dono === uid) return;
+  if (dono) { poe('ea_guardado_' + dono, JSON.stringify({ hist: Salvo.hist, fora: Salvo.fora })); if (le('ea_guardado_' + dono)) limpaLocal(); }
+  try { const g = JSON.parse(le('ea_guardado_' + uid)); if (g) { Object.assign(Salvo.fora, g.fora); for (const id in g.hist) recebe(id, g.hist[id]); poe('ea_guardado_' + uid, null); } } catch (_) {}
+  poe('ea_dono', uid);
+}
+
+/* ---------- telas ---------- */
+const $c = id => document.getElementById(id);
+const limpo = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const botao = document.createElement('button'); botao.type = 'button'; botao.id = 'bConta'; botao.className = 'telaT';
+const janela = document.createElement('section'); janela.id = 'contaJ'; janela.hidden = true; janela.setAttribute('role', 'dialog'); janela.setAttribute('aria-modal', 'true'); janela.setAttribute('aria-label', 'Sua conta');
+$c('titulo').append(botao, janela);
+function rotulo() { botao.innerHTML = `<span>${sessao ? limpo(sessao.email) : 'Entrar ou criar conta'}</span>`; }
+let email = '', senha = '', ocupado = false;
+const bt = (acao, texto, cls = '', tipo = 'button') => `<button type="${tipo}" class="bt ${cls}" data-c="${acao}">${texto}</button>`;
+const campoSenha = (rot, auto) => `<label for="cSenha">${rot}</label><div class="campo"><input id="cSenha" type="password" autocomplete="${auto}" maxlength="72">${bt('mostrar', 'Mostrar', 'sec')}</div>`;
+const campoEmail = `<label for="cEmail">E-mail</label><div class="campo"><input id="cEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120"></div>`;
+const TELAS = {
+  inicio: () => `<h2>Sua aventura, em qualquer aparelho</h2><p>Com uma conta, seus jogos salvos vão com você. Sem conta, eles ficam só neste aparelho.</p><div class="acoes larga">${bt('criar1', 'Criar conta')}${bt('entrar', 'Entrar', 'sec')}${bt('fechar', 'Jogar sem conta', 'sec todo')}</div>`,
+  criar1: () => `<p class="et">Etapa 1 de 2</p><h2>Crie sua conta</h2><form novalidate>${campoEmail}${campoSenha('Crie uma senha', 'new-password')}<p>Use pelo menos 8 caracteres.</p><p class="erro" role="alert"></p><div class="acoes">${bt('segue', 'Continuar', '', 'submit')}${bt('inicio', 'Voltar', 'sec')}</div></form><button type="button" class="link" data-c="entrar">Já tenho conta</button>`,
+  criar2: () => `<p class="et">Etapa 2 de 2</p><h2>Confirme a senha</h2><p>Conta: <b>${limpo(email)}</b></p><form novalidate>${campoSenha('Escreva a mesma senha de novo', 'new-password')}<p class="erro" role="alert"></p><div class="acoes">${bt('cria', 'Criar conta', '', 'submit')}${bt('criar1', 'Voltar', 'sec')}</div></form>`,
+  entrar: () => `<h2>Entrar na conta</h2><form novalidate>${campoEmail}${campoSenha('Senha', 'current-password')}<p class="erro" role="alert"></p><div class="acoes">${bt('loga', 'Entrar', '', 'submit')}${bt('inicio', 'Voltar', 'sec')}</div></form><button type="button" class="link" data-c="criar1">Ainda não tenho conta</button>`,
+  pronta: (titulo, texto) => `<h2>${titulo}</h2><p>Você entrou como <b>${limpo(sessao.email)}</b>. ${texto}</p><div class="acoes">${bt('fechar', 'Continuar')}</div>`,
+  conta: () => `<h2>Sua conta</h2><p>Você entrou como <b>${limpo(sessao.email)}</b>. ${Salvo.nuvem ? 'Seus jogos salvos estão sendo guardados na conta.' : 'Sem conexão com a conta agora. Seus jogos continuam salvos neste aparelho.'}</p><p>Ao sair, os jogos salvos saem deste aparelho e voltam quando você entrar de novo.</p><p class="erro" role="alert"></p><div class="acoes">${bt('fechar', 'Voltar ao jogo')}${bt('sai', 'Sair da conta', 'sec')}</div>`,
+};
+function tela_(nome, ...a) {
+  janela.innerHTML = `<div class="cj">${TELAS[nome](...a)}</div>`; janela.hidden = false;
+  const e = $c('cEmail'); if (e) e.value = email;
+  const s = $c('cSenha'); if (s && nome === 'criar1') s.value = senha;
+}
+function fecha() { janela.hidden = true; janela.innerHTML = ''; senha = ''; }
+const erro = t => { const e = janela.querySelector('.erro'); if (e) { e.textContent = t; e.scrollIntoView({ block: 'nearest' }); } };
+const motivo = e => {
+  if (e.codigo === 'user_already_exists' || /already registered/i.test(e.message)) return 'Este e-mail já tem conta. Toque em Voltar e depois em Já tenho conta.';
+  if (e.codigo === 'invalid_credentials' || /invalid login/i.test(e.message)) return 'E-mail ou senha incorretos.';
+  if (e.status === 429) return 'Muitas tentativas. Espere um pouco e tente de novo.';
+  if (e.codigo === 'weak_password') return 'Essa senha é fácil demais. Escolha outra.';
+  if (!e.status) return 'Sem conexão. Confira a internet e tente de novo.';
+  return 'Não deu certo agora. Tente de novo em instantes.';
+};
+const emailValido = () => { email = $c('cEmail').value.trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); };
+
+async function conecta(rota, novo) {
+  const j = await pede(rota, { corpo: JSON.stringify({ email, password: senha }) });
+  if (!j || !j.access_token) throw Object.assign(new Error('sem sessão'), { status: 400 });
+  senha = ''; Salvo.leu = false; Salvo.tent = 0; Salvo.nuvem = false; guarda(daResposta(j)); poe('ea_sem_conta', '1');
+  adota(sessao.uid);
+  let ok = true; try { await baixa(); await sobe(); Salvo.nuvem = true; Salvo.leu = true; } catch (_) { ok = false; depoisN(); }
+  atualizaTitulo();
+  const n = Salvo.lista().length;
+  const texto = !ok ? 'Seus jogos serão enviados para a conta assim que a conexão voltar.'
+    : !n ? 'Seus jogos salvos vão ficar na sua conta.'
+    : n === 1 ? (novo ? 'O jogo salvo deste aparelho agora está na sua conta.' : 'Seu jogo salvo está aqui.')
+    : novo ? `Os ${n} jogos salvos deste aparelho agora estão na sua conta.` : `Seus ${n} jogos salvos estão aqui.`;
+  tela_('pronta', novo ? 'Conta criada' : 'Bem-vindo de volta', texto);
+}
+async function sai() {
+  try { await baixa(); await sobe(); } catch (_) { if (sessao) return erro('Não consegui enviar seus jogos para a conta. Confira a internet antes de sair.'); }
+  if (sessao) pede('/auth/v1/logout?scope=local', { metodo: 'POST', token: sessao.token }).catch(() => {});
+  clearTimeout(Salvo.rel); Salvo.nuvem = false; Salvo.leu = false; Salvo.busca = false;
+  limpaLocal(); poe('ea_dono', null); guarda(null); email = ''; fecha(); atualizaTitulo();
+}
+
+async function acao(a) {
+  if (ocupado) return;
+  if (a === 'mostrar') { const s = $c('cSenha'), ver = s.type === 'password'; s.type = ver ? 'text' : 'password'; janela.querySelector('[data-c="mostrar"]').textContent = ver ? 'Ocultar' : 'Mostrar'; return; }
+  if (a === 'fechar') { poe('ea_sem_conta', '1'); return fecha(); }
+  if (a === 'segue') { if (!emailValido()) return erro('Escreva um e-mail válido.'); senha = $c('cSenha').value; if (senha.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.'); return tela_('criar2'); }
+  if (a === 'cria' && $c('cSenha').value !== senha) { $c('cSenha').value = ''; $c('cSenha').focus(); return erro('As senhas não são iguais. Escreva de novo ou toque em Voltar para trocar.'); }
+  if (a === 'loga') { if (!emailValido()) return erro('Escreva um e-mail válido.'); senha = $c('cSenha').value; if (!senha) return erro('Escreva sua senha.'); }
+  if (a === 'cria' || a === 'loga' || a === 'sai') {
+    ocupado = true; const B = [...janela.querySelectorAll('button')]; B.forEach(b => b.disabled = true); erro('');
+    try { if (a === 'cria') await conecta('/auth/v1/signup', true); else if (a === 'loga') await conecta('/auth/v1/token?grant_type=password', false); else await sai(); }
+    catch (e) { erro(motivo(e)); }
+    ocupado = false; B.forEach(b => b.disabled = false); return;
+  }
+  if (a === 'criar1' || a === 'entrar') { const e = $c('cEmail'); if (e) email = e.value.trim(); }
+  if (a === 'inicio') senha = '';
+  tela_(a);
+}
+janela.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; e.stopPropagation(); if (b.type === 'submit') return; acao(b.dataset.c); });
+janela.addEventListener('submit', e => { e.preventDefault(); acao(e.target.querySelector('[type="submit"]').dataset.c); });
+botao.addEventListener('click', e => { e.stopPropagation(); tela_(sessao ? 'conta' : 'inicio'); });
+
+rotulo();
+if (sessao) ligaNuvem(); else if (!le('ea_sem_conta')) tela_('inicio');
+})();
+</script>
+<!-- EA-LOGIN fim -->
 </body>
 </html>
