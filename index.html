@@ -9062,11 +9062,11 @@ const Vivo = { calmo: matchMedia('(prefers-reduced-motion: reduce)'), t: 0,
 /* ECLIPSE ARCANA — conta no Supabase: os jogos salvos acompanham o jogador */
 'use strict';
 (() => {
-const URL_ = 'https://rfbmkgtetilzvxppswic.supabase.co', CHAVE_P = 'sb_publishable_vGrHGAA3JCX6SiSgq1mMSg_Jz7kxglK';
+const URL_ = 'https://fxvxkpbzytwekyegtmee.supabase.co', CHAVE_P = 'sb_publishable_9NIAmkbHcQpGmR_ViIZNmA_KGnawR7b';
 const le = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const poe = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
-let sessao = null; try { sessao = JSON.parse(le('ea_conta')); } catch (_) {}
-const guarda = s => { sessao = s; poe('ea_conta', s ? JSON.stringify(s) : null); rotulo(); };
+let sessao = null; try { sessao = JSON.parse(le('ea2_conta')); } catch (_) {}
+const guarda = s => { sessao = s; poe('ea2_conta', s ? JSON.stringify(s) : null); rotulo(); };
 const daResposta = j => ({ token: j.access_token, renova: j.refresh_token, ate: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email });
 
 async function pede(caminho, { corpo, token, metodo, extra, vivo } = {}) {
@@ -9122,10 +9122,10 @@ function limpaLocal() {
   Salvo.pend = {}; Salvo.fora = {}; poe(CHAVE + '-fora', null); poe(CHAVE, null);
 }
 function adota(uid) {
-  const dono = le('ea_dono'); if (dono === uid) return;
-  if (dono) { poe('ea_guardado_' + dono, JSON.stringify({ hist: Salvo.hist, fora: Salvo.fora })); if (le('ea_guardado_' + dono)) limpaLocal(); }
-  try { const g = JSON.parse(le('ea_guardado_' + uid)); if (g) { Object.assign(Salvo.fora, g.fora); for (const id in g.hist) recebe(id, g.hist[id]); poe('ea_guardado_' + uid, null); } } catch (_) {}
-  poe('ea_dono', uid);
+  const dono = le('ea2_dono'); if (dono === uid) return;
+  if (dono) { poe('ea2_guardado_' + dono, JSON.stringify({ hist: Salvo.hist, fora: Salvo.fora })); if (le('ea2_guardado_' + dono)) limpaLocal(); }
+  try { const g = JSON.parse(le('ea2_guardado_' + uid)); if (g) { Object.assign(Salvo.fora, g.fora); for (const id in g.hist) recebe(id, g.hist[id]); poe('ea2_guardado_' + uid, null); } } catch (_) {}
+  poe('ea2_dono', uid);
 }
 
 /* ---------- telas ---------- */
@@ -9167,7 +9167,7 @@ const emailValido = () => { email = $c('cEmail').value.trim().toLowerCase(); ret
 async function conecta(rota, novo) {
   const j = await pede(rota, { corpo: JSON.stringify({ email, password: senha }) });
   if (!j || !j.access_token) throw Object.assign(new Error('sem sessão'), { status: 400 });
-  senha = ''; Salvo.leu = false; Salvo.tent = 0; Salvo.nuvem = false; guarda(daResposta(j)); poe('ea_sem_conta', '1');
+  senha = ''; Salvo.leu = false; Salvo.tent = 0; Salvo.nuvem = false; guarda(daResposta(j)); poe('ea2_sem_conta', '1');
   adota(sessao.uid);
   let ok = true; try { await baixa(); await sobe(); Salvo.nuvem = true; Salvo.leu = true; } catch (_) { ok = false; depoisN(); }
   atualizaTitulo();
@@ -9182,13 +9182,13 @@ async function sai() {
   try { await baixa(); await sobe(); } catch (_) { if (sessao) return erro('Não consegui enviar seus jogos para a conta. Confira a internet antes de sair.'); }
   if (sessao) pede('/auth/v1/logout?scope=local', { metodo: 'POST', token: sessao.token }).catch(() => {});
   clearTimeout(Salvo.rel); Salvo.nuvem = false; Salvo.leu = false; Salvo.busca = false;
-  limpaLocal(); poe('ea_dono', null); guarda(null); email = ''; fecha(); atualizaTitulo();
+  limpaLocal(); poe('ea2_dono', null); guarda(null); email = ''; fecha(); atualizaTitulo();
 }
 
 async function acao(a) {
   if (ocupado) return;
   if (a === 'mostrar') { const s = $c('cSenha'), ver = s.type === 'password'; s.type = ver ? 'text' : 'password'; janela.querySelector('[data-c="mostrar"]').textContent = ver ? 'Ocultar' : 'Mostrar'; return; }
-  if (a === 'fechar') { poe('ea_sem_conta', '1'); return fecha(); }
+  if (a === 'fechar') { poe('ea2_sem_conta', '1'); return fecha(); }
   if (a === 'segue') { if (!emailValido()) return erro('Escreva um e-mail válido.'); senha = $c('cSenha').value; if (senha.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.'); return tela_('criar2'); }
   if (a === 'cria' && $c('cSenha').value !== senha) { $c('cSenha').value = ''; $c('cSenha').focus(); return erro('As senhas não são iguais. Escreva de novo ou toque em Voltar para trocar.'); }
   if (a === 'loga') { if (!emailValido()) return erro('Escreva um e-mail válido.'); senha = $c('cSenha').value; if (!senha) return erro('Escreva sua senha.'); }
@@ -9207,7 +9207,7 @@ janela.addEventListener('submit', e => { e.preventDefault(); acao(e.target.query
 botao.addEventListener('click', e => { e.stopPropagation(); tela_(sessao ? 'conta' : 'inicio'); });
 
 rotulo();
-if (sessao) ligaNuvem(); else if (!le('ea_sem_conta')) tela_('inicio');
+if (sessao) ligaNuvem(); else if (!le('ea2_sem_conta')) tela_('inicio');
 })();
 </script>
 <!-- EA-LOGIN fim -->
